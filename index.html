@@ -56,7 +56,7 @@
     #hud { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 100; }
     .hud-top-left {
       position: absolute; top: 12px; left: 14px; display: flex; flex-direction: column; gap: 6px;
-      background: rgba(15, 23, 42, 0.75); padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(15, 23, 42, 0.78); padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15);
     }
     .stat-line { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; }
     .hp-bar-wrap { width: 130px; height: 11px; background: #334155; border-radius: 6px; overflow: hidden; }
@@ -67,7 +67,7 @@
 
     .hud-top-right { position: absolute; top: 12px; right: 14px; display: flex; gap: 8px; pointer-events: auto; }
     .hud-mini-btn {
-      background: rgba(15, 23, 42, 0.82); color: #fff; border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(15, 23, 42, 0.85); color: #fff; border: 1px solid rgba(255,255,255,0.25);
       padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 12px; cursor: pointer;
     }
 
@@ -86,7 +86,7 @@
     }
     #joystick-knob {
       position: absolute; top: 50%; left: 50%; width: 50px; height: 50px;
-      margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(250, 204, 21, 0.88);
+      margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(250, 204, 21, 0.9);
     }
 
     .action-buttons {
@@ -94,7 +94,7 @@
     }
     .act-btn {
       width: 62px; height: 62px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35);
-      background: rgba(15, 23, 42, 0.8); color: #fff; font-weight: 800; font-size: 12px;
+      background: rgba(15, 23, 42, 0.82); color: #fff; font-weight: 800; font-size: 12px;
       display: flex; align-items: center; justify-content: center; cursor: pointer;
     }
     .act-btn:active { transform: scale(0.92); }
@@ -127,8 +127,8 @@
   <div id="main-menu">
     <h1>NY Crime Wars 3D</h1>
     <p>Два города • Мост • База • Банк • Доставка</p>
-    <button class="menu-btn btn-play" id="start-btn">Играть</button>
-    <button class="menu-btn btn-settings" id="open-settings-btn">Настройки</button>
+    <button class="menu-btn btn-play" onclick="startGame()">Играть</button>
+    <button class="menu-btn btn-settings" onclick="openSettings()">Настройки</button>
   </div>
 
   <div id="settings-modal">
@@ -136,13 +136,13 @@
       <h2>Настройки игры</h2>
       <div class="setting-row">
         <span>Режим камеры:</span>
-        <button class="toggle-btn" id="toggle-cam-btn">От героя</button>
+        <button class="toggle-btn" id="toggle-cam-btn" onclick="toggleCam()">От героя</button>
       </div>
       <div class="setting-row">
         <span>Звуковые эффекты:</span>
-        <button class="toggle-btn" id="toggle-sound-btn">Включены</button>
+        <button class="toggle-btn" id="toggle-sound-btn" onclick="toggleSound()">Включены</button>
       </div>
-      <button class="menu-btn btn-play" style="width:100%; margin-top:6px;" id="close-settings-btn">Готово</button>
+      <button class="menu-btn btn-play" style="width:100%; margin-top:6px;" onclick="closeSettings()">Готово</button>
     </div>
   </div>
 
@@ -162,16 +162,16 @@
     <div id="toast">Добро пожаловать в город!</div>
 
     <div class="hud-top-right">
-      <button class="hud-mini-btn" id="hud-cam-btn">Камера: Герой</button>
-      <button class="hud-mini-btn" id="hud-menu-btn">Меню</button>
+      <button class="hud-mini-btn" id="hud-cam-btn" onclick="toggleCam()">Камера: Герой</button>
+      <button class="hud-mini-btn" onclick="openMenu()">Меню</button>
     </div>
 
     <div id="foot-controls">
       <div id="joystick-zone"><div id="joystick-knob"></div></div>
       <div class="action-buttons">
-        <button class="act-btn" id="btn-interact">ВХОД</button>
-        <button class="act-btn" id="btn-car">АВТО</button>
-        <button class="act-btn" id="btn-attack">УДАР</button>
+        <button class="act-btn" id="btn-interact" onclick="doInteract()">ВХОД</button>
+        <button class="act-btn" id="btn-car" onclick="tryEnterCar()">АВТО</button>
+        <button class="act-btn" id="btn-attack" onclick="doAttack()">УДАР</button>
       </div>
     </div>
 
@@ -181,7 +181,7 @@
         <button class="drive-btn" id="btn-right">▶</button>
       </div>
       <div class="pedal-group">
-        <button class="drive-btn" id="btn-exit-car">ВЫЙТИ</button>
+        <button class="drive-btn" onclick="exitCar()">ВЫЙТИ</button>
         <button class="drive-btn" id="btn-brake">ТОРМОЗ</button>
         <button class="drive-btn" id="btn-gas">ГАЗ</button>
       </div>
@@ -189,7 +189,6 @@
   </div>
 
   <script>
-    // --- ВСТРОЕННЫЙ ЗВУКОВОЙ ДВИЖОК ---
     const sfx = {
       enabled: true,
       ctx: null,
@@ -226,6 +225,3 @@
             gain.gain.setValueAtTime(0.28, now);
             gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
             osc.start(now); osc.stop(now + 0.11);
-          } else if (type === 'cash') {
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(600, now);
