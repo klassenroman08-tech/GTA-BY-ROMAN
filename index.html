@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NY Crime Wars 3D</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0f172a; font-family: 'Segoe UI', Roboto, Arial, sans-serif; color: #fff; }
+    #game-container { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* Предупреждение о повороте экрана в портретном режиме */
+    #rotate-warning {
+      display: none; position: fixed; inset: 0; z-index: 9999;
+      background: rgba(10, 15, 28, 0.96); flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; padding: 24px;
+    }
+    #rotate-warning .icon { font-size: 54px; margin-bottom: 16px; animation: spinPhone 1.8s infinite ease-in-out; }
+    @keyframes spinPhone { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-90deg); } }
+    @media screen and (orientation: portrait) {
+      #rotate-warning { display: flex; }
+    }
+
+    /* Главное меню */
+    #main-menu {
+      position: fixed; inset: 0; z-index: 500;
+      background: linear-gradient(135deg, rgba(15,23,42,0.88), rgba(30,41,59,0.82));
+      backdrop-filter: blur(6px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    }
+    #main-menu h1 {
+      font-size: clamp(28px, 5vw, 52px); font-weight: 900; letter-spacing: 2px;
+      text-transform: uppercase; color: #facc15; text-shadow: 0 4px 18px rgba(250, 204, 21, 0.45);
+    }
+    #main-menu p { color: #cbd5e1; font-size: 14px; margin-bottom: 8px; }
+    .menu-btn {
+      width: 240px; padding: 14px 20px; border: none; border-radius: 12px;
+      font-size: 18px; font-weight: 800; cursor: pointer; transition: transform 0.12s, background 0.2s;
+      text-transform: uppercase; letter-spacing: 1px;
+    }
+    .menu-btn:active { transform: scale(0.95); }
+    .btn-play { background: #22c55e; color: #052e16; box-shadow: 0 6px 20px rgba(34, 197, 94, 0.4); }
+    .btn-settings { background: #3b82f6; color: #fff; box-shadow: 0 6px 20px rgba(59, 130, 246, 0.35); }
+
+    /* Окно настроек */
+    #settings-modal {
+      display: none; position: fixed; inset: 0; z-index: 600;
+      background: rgba(2, 6, 23, 0.85); align-items: center; justify-content: center;
+    }
+    .settings-card {
+      background: #1e293b; border: 2px solid #334155; border-radius: 16px;
+      padding: 24px 30px; width: min(420px, 90vw); display: flex; flex-direction: column; gap: 16px;
+    }
+    .settings-card h2 { font-size: 22px; color: #facc15; text-align: center; }
+    .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 600; }
+    .toggle-btn {
+      padding: 8px 14px; border-radius: 8px; border: none; font-weight: 700;
+      background: #0f172a; color: #38bdf8; cursor: pointer; min-width: 150px;
+    }
+
+    /* Игровой HUD */
+    #hud { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 100; }
+    .hud-top-left {
+      position: absolute; top: 12px; left: 14px; display: flex; flex-direction: column; gap: 8px;
+      background: rgba(15, 23, 42, 0.65); padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.12);
+    }
+    .stat-line { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; }
+    .hp-bar-wrap { width: 140px; height: 12px; background: #334155; border-radius: 6px; overflow: hidden; }
+    #hp-bar { width: 100%; height: 100%; background: #ef4444; transition: width 0.2s; }
+    #money-val { color: #4ade80; }
+    #stars-val { color: #facc15; letter-spacing: 2px; }
+    #weapon-val { color: #38bdf8; font-size: 13px; }
+
+    .hud-top-right { position: absolute; top: 12px; right: 14px; display: flex; gap: 8px; pointer-events: auto; }
+    .hud-mini-btn {
+      background: rgba(15, 23, 42, 0.78); color: #fff; border: 1px solid rgba(255,255,255,0.2);
+      padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+
+    /* Всплывающие уведомления */
+    #toast {
+      position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.9); border: 1px solid #facc15; color: #fef08a;
+      padding: 8px 18px; border-radius: 999px; font-weight: 700; font-size: 14px;
+      opacity: 0; transition: opacity 0.25s; white-space: nowrap;
+    }
+    #toast.show { opacity: 1; }
+
+    /* Сенсорное управление (горизонтальный режим) */
+    #joystick-zone {
+      position: absolute; bottom: 20px; left: 24px; width: 130px; height: 130px;
+      border-radius: 50%; background: rgba(255, 255, 255, 0.12); border: 2px solid rgba(255, 255, 255, 0.28);
+      pointer-events: auto;
+    }
+    #joystick-knob {
+      position: absolute; top: 50%; left: 50%; width: 52px; height: 52px;
+      margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(250, 204, 21, 0.85);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+
+    .action-buttons {
+      position: absolute; bottom: 20px; right: 24px; display: flex; gap: 12px; align-items: flex-end; pointer-events: auto;
+    }
+    .act-btn {
+      width: 64px; height: 64px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35);
+      background: rgba(15, 23, 42, 0.72); color: #fff; font-weight: 800; font-size: 12px;
+      display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer;
+    }
+    .act-btn:active { transform: scale(0.92); background: rgba(250, 204, 21, 0.35); }
+    #btn-attack { width: 74px; height: 74px; background: rgba(239, 68, 68, 0.78); font-size: 13px; }
+    #btn-car { background: rgba(59, 130, 246, 0.8); }
+    #btn-interact { background: rgba(34, 197, 94, 0.85); display: none; }
+
+    /* Управление в машине */
+    #drive-controls {
+      display: none; position: absolute; bottom: 20px; left: 24px; right: 24px;
+      justify-content: space-between; pointer-events: none;
+    }
+    .steer-group, .pedal-group { display: flex; gap: 14px; pointer-events: auto; }
+    .drive-btn {
+      width: 72px; height: 64px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.3);
+      background: rgba(15, 23, 42, 0.75); color: #fff; font-weight: 900; font-size: 18px;
+    }
+    .drive-btn:active { background: rgba(250, 204, 21, 0.45); }
+    #btn-gas { background: rgba(34, 197, 94, 0.75); height: 76px; }
+    #btn-brake { background: rgba(239, 68, 68, 0.75); height: 76px; }
+  </style>
+</head>
+<body>
+  <div id="rotate-warning">
+    <div class="icon">📱</div>
+    <h2>Поверните телефон горизонтально</h2>
+    <p>Игра работает в альбомном режиме для удобного управления</p>
+  </div>
+
+  <div id="game-container"></div>
+
+  <!-- Главное меню -->
+  <div id="main-menu">
+    <h1>NY Crime Wars 3D</h1>
+    <p>Два города • Мост • База • Ограбления • Доставка</p>
+    <button class="menu-btn btn-play" id="start-btn">Играть</button>
+    <button class="menu-btn btn-settings" id="open-settings-btn">Настройки</button>
+  </div>
+
+  <!-- Настройки -->
+  <div id="settings-modal">
+    <div class="settings-card">
+      <h2>Настройки игры</h2>
+      <div class="setting-row">
+        <span>Режим камеры:</span>
+        <button class="toggle-btn" id="toggle-cam-btn">От героя</button>
+      </div>
+      <div class="setting-row">
+        <span>Звуки и эффекты:</span>
+        <button class="toggle-btn" id="toggle-sound-btn">Включены</button>
+      </div>
+      <button class="menu-btn btn-play" style="width:100%; margin-top:8px;" id="close-settings-btn">Готово</button>
+    </div>
+  </div>
+
+  <!-- Игровой интерфейс -->
+  <div id="hud">
+    <div class="hud-top-left">
+      <div class="stat-line">
+        <span>HP</span>
+        <div class="hp-bar-wrap"><div id="hp-bar"></div></div>
+        <span id="money-val">$500</span>
+      </div>
+      <div class="stat-line">
+        <span id="stars-val">☆☆☆</span>
+        <span id="weapon-val">Кулаки</span>
+      </div>
+    </div>
+
+    <div id="toast">Добро пожаловать в город!</div>
+
+    <div class="hud-top-right">
+      <button class="hud-mini-btn" id="hud-cam-btn">Камера: Герой</button>
+      <button class="hud-mini-btn" id="hud-menu-btn">Меню</button>
+    </div>
+
+    <!-- Пешее управление -->
+    <div id="foot-controls">
+      <div id="joystick-zone"><div id="joystick-knob"></div></div>
+      <div class="action-buttons">
+        <button class="act-btn" id="btn-interact">ВХОД</button>
+        <button class="act-btn" id="btn-car">АВТО</button>
+        <button class="act-btn" id="btn-attack">УДАР</button>
+      </div>
+    </div>
+
+    <!-- Управление авто -->
+    <div id="drive-controls">
+      <div class="steer-group">
+        <button class="drive-btn" id="btn-left">◀</button>
+        <button class="drive-btn" id="btn-right">▶</button>
+      </div>
+      <div class="pedal-group">
+        <button class="drive-btn" id="btn-exit-car">ВЫЙТИ</button>
+        <button class="drive-btn" id="btn-brake">ТОРМОЗ</button>
+        <button class="drive-btn" id="btn-gas">ГАЗ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://jsdelivr.net"></script>
+  <script>
+    // --- ЗВУКОВОЙ СИНТЕЗАТОР (Web Audio API) ---
+    class SoundFX {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+      init() {
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      }
+      play(type) {
+        if (!this.enabled) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
